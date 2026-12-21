@@ -29,7 +29,12 @@ static int find_next_breakpoint(std::string_view string)
     {
         const uint8_t *nextPoint = reinterpret_cast<const uint8_t *>(&string[i]);
         const ssize_t count      = decode_utf8(&codepoint, nextPoint);
-        if (count <= 0) { break; }
+        if (count <= 0)
+        {
+            // Invalid UTF-8: skip the byte so the block still ends at the next real breakpoint.
+            ++i;
+            continue;
+        }
         i += count;
 
         const auto breakpoint = BREAKPOINTS.find(codepoint);
@@ -91,7 +96,12 @@ void sdl::text::render(sdl::SharedTexture &target,
         {
             const uint8_t *unitBegin = reinterpret_cast<const uint8_t *>(&block[j]);
             const ssize_t count      = decode_utf8(&codepoint, unitBegin);
-            if (count <= 0) { break; }
+            if (count <= 0)
+            {
+                // Invalid UTF-8: skip the byte. Breaking here left j at 0, so i never advanced and this looped forever.
+                ++j;
+                continue;
+            }
 
             const bool isSpecial = process_special_characters(codepoint, color, workingColor);
             const bool isBreak   = codepoint == L'\n';
@@ -140,7 +150,12 @@ int sdl::text::get_width(int fontSize, std::string_view text)
     {
         const uint8_t *unitBegin = reinterpret_cast<const uint8_t *>(&text[i]);
         ssize_t count            = decode_utf8(&codepoint, unitBegin);
-        if (count <= 0) { break; }
+        if (count <= 0)
+        {
+            // Invalid UTF-8: skip the byte, matching render().
+            ++i;
+            continue;
+        }
 
         const bool isSpecial = process_special_characters(codepoint, tempColor, tempColor);
         if (isSpecial)

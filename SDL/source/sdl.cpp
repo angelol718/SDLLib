@@ -56,6 +56,11 @@ bool sdl::initialize(const char *windowTitle, int windowWidth, int windowHeight)
 void sdl::exit()
 {
     SDL_CloseAudioDevice(s_audioDevice);
+
+    // These need to go before SDL_Quit. Static destructors run too late for them. This also frees every remaining texture.
+    s_renderer.reset();
+    s_window.reset();
+
     IMG_Quit();
     SDL_Quit();
 }

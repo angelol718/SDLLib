@@ -70,7 +70,8 @@ sdl::Texture &sdl::Texture::operator=(Texture &&texture) noexcept
 
 sdl::Texture::~Texture()
 {
-    if (m_texture) { SDL_DestroyTexture(m_texture); }
+    // Static textures outlive the renderer, which already freed them when it was destroyed.
+    if (m_texture && sdl::get_renderer()) { SDL_DestroyTexture(m_texture); }
 }
 
 SDL_Texture *sdl::Texture::get() noexcept { return m_texture; }
